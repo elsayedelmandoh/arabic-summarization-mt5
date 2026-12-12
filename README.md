@@ -62,10 +62,7 @@ For a file, use `python src/summarize.py --input paragraph.txt`. The first run d
 
 The same recording is on YouTube at [youtu.be/mLFL4D4SiIw](https://youtu.be/mLFL4D4SiIw).
 
-There is no hosted demo: the model is 2.3 GB, so the
-[project page on Hugging Face](https://huggingface.co/spaces/elsayedelmandoh/arabic-summarization-mt5)
-is a static overview of this repository and the summarizer runs locally with the command
-above.
+There is no hosted demo: the model is 2.3 GB, so the summarizer runs locally with the command above.
 
 The video shows the raw model output. In this example, the model adds details that are not in the input.
 
