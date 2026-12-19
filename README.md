@@ -84,7 +84,7 @@ These numbers are the CPU command-line path on the competition set. The fine-tun
 
 ## Kaggle notebook: fine-tuned mT5 on XL-Sum
 
-[Arabic Summarization mT5 on Kaggle](https://www.kaggle.com/code/elsayedelmandoh/arabic-summarization-mt5) runs end to end on a free Kaggle T4 and reproduces every number below.
+[Arabic Summarization mT5 on Kaggle](https://www.kaggle.com/code/elsayedelmandoh/arabic-summarization-mt5) runs end to end on a free Kaggle T4 and reproduces every number below. The same notebook is in this repository as [`kaggle_mt5_xlsum.ipynb`](kaggle_mt5_xlsum.ipynb), cell for cell the version published on Kaggle.
 
 What it does:
 
@@ -117,6 +117,17 @@ On the competition's own 154-row validation set the picture reverses:
 
 Those references average about 88 words, while the XL-Sum summaries the model was trained on average about 24, so the model writes a short news summary against a long reference and loses on overlap however good the summary is. This is a limitation of the model's training target on that set, not a hidden result: the set is kept here so the two measurements can be compared.
 
+### What the first version got wrong, and what replaced it
+
+The first version of this notebook lost to a trivial baseline. The reason was not that mT5 is bad at Arabic; it was four things in the notebook itself, and each one is fixed above:
+
+- **It never fine-tuned anything.** It loaded the base Arabic checkpoint `eslamxm/mt5-base-arabic` and asked it to summarize, so the model in that comparison was not a summarizer at all. What replaced it: `google/mt5-base` fine-tuned for three epochs on 37,519 XL-Sum Arabic article and summary pairs.
+- **It scored a small slice of one set.** Forty rows of the 154-row competition set, picked at even intervals, and its own closing note admitted that was "not enough to publish a benchmark number". What replaced it: 2,000 held-out XL-Sum test articles, the same rows for every system compared.
+- **The baseline was allowed to peek at the answer.** It cut the first sentences to the same length as the reference summary (`len(reference) * 1.2` words), so the "lazy" baseline knew how long the summary should be before it started. What replaced it: fixed rules that never look at the reference, namely the first two sentences, the first sentence and the headline.
+- **It scored Arabic with an English scorer.** It used `rouge==1.0.1`, whose tokenization and stemming are built for English. What replaced it: `rouge_score` with whitespace tokens after punctuation removal and no stemmer, one scorer for the model and every baseline.
+
+The effect is the difference between the two headline numbers: ROUGE-1 0.1033 for a base checkpoint on 154 rows, against 0.2683 for the fine-tuned model on 2,000 held-out articles.
+
 What the notebook does not claim: ROUGE measures word overlap with one reference, not factual correctness. The model does occasionally invent a detail (a name, a number) that the article does not contain, so its summaries need checking before use.
 
 ## What is in the repository
@@ -132,6 +143,8 @@ What the notebook does not claim: ROUGE measures word overlap with one reference
 | `docs/images/mt5-rouge.png` | the chart in [Results](#results), drawn from `rouge.json` |
 | `docs/media/demo.mp4`, `demo-poster.png` | the terminal recording and its poster frame |
 | `docs/evaluation.md` | how inference and scoring work, including the caveats |
+| `kaggle_mt5_xlsum.ipynb` | the Kaggle notebook: fine-tunes mT5-base on XL-Sum Arabic and produces every number in [Kaggle notebook](#kaggle-notebook-fine-tuned-mt5-on-xl-sum) |
+| `docs/images/rouge-xlsum-arabic-test.png` | the chart in [Kaggle notebook](#kaggle-notebook-fine-tuned-mt5-on-xl-sum), drawn from the run's `rouge.json` |
 | `main_mT5.ipynb`, `main_mt5_pp.ipynb`, `main_T5.ipynb`, `main-1.ipynb`, `MODEL/main.ipynb` | the competition notebooks: the mT5 run, the post-processed run, the T5 run, and two copies of the same notebook |
 | `docs/figures/fig-aic.png` | the historical results figure from the notebooks |
 | `generated_summary.csv` | summaries generated during the competition work |
