@@ -11,6 +11,7 @@ Summarize an Arabic paragraph from the command line, and see what fine-tuning mT
 - [Demo](#demo)
 - [Results](#results)
 - [Kaggle notebook: fine-tuned mT5 on XL-Sum](#kaggle-notebook-fine-tuned-mt5-on-xl-sum)
+- [Experiment tracking](#experiment-tracking)
 - [What is in the repository](#what-is-in-the-repository)
 - [Licence](#licence)
 - [Contributing](#contributing)
@@ -129,6 +130,15 @@ The earlier version of this notebook lost to a trivial baseline. The reason was 
 The effect is the difference between the two headline numbers: ROUGE-1 0.1033 for a base checkpoint on 154 rows, against 0.2683 for the fine-tuned model on 2,000 held-out articles.
 
 What the notebook does not claim: ROUGE measures word overlap with one reference, not factual correctness. The model does occasionally invent a detail (a name, a number) that the article does not contain, so its summaries need checking before use.
+
+## Experiment tracking
+
+The fine-tuning run is logged to Weights & Biases, where every number in the table above can be inspected:
+
+- Project: [arabic-summarization-mt5](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5)
+- Run: [mt5-base-xlsum-arabic](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5/runs/td10966v)
+
+The run records the training configuration (model, dataset, three epochs, learning rate 1e-3 with Adafactor, batch 8 with 2 accumulation steps, 512-token inputs and 128-token summaries), the training loss at every logged step, and the fifteen ROUGE scores behind the comparison, five systems by three metrics. It ran 6 hours 31 minutes on 2 x Tesla T4.
 
 ## What is in the repository
 
