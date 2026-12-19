@@ -11,7 +11,6 @@ Summarize an Arabic paragraph from the command line, and see what fine-tuning mT
 - [Demo](#demo)
 - [Results](#results)
 - [Kaggle notebook: fine-tuned mT5 on XL-Sum](#kaggle-notebook-fine-tuned-mt5-on-xl-sum)
-- [Experiment tracking](#experiment-tracking)
 - [What is in the repository](#what-is-in-the-repository)
 - [Licence](#licence)
 - [Contributing](#contributing)
@@ -81,7 +80,7 @@ python src/evaluate.py --predictions docs/results/validation-predictions.jsonl
 
 See the [raw metrics](docs/results/rouge.json), [predictions](docs/results/validation-predictions.jsonl), and [evaluation notes](docs/evaluation.md). Add `--checkpoint progress.jsonl` to resume a CPU run if it is interrupted.
 
-These numbers are the CPU command-line path on the competition set. The fine-tuned model, its training run and the comparison against the baselines are in the next section.
+These numbers are the CPU command-line path on the competition set: ROUGE-1 0.1033 comes from the base checkpoint on those 154 rows, scored with the English-stemming `rouge` package, so it is not the fine-tuned model's result. The fine-tuned model, its training run and the comparison against the baselines are in the next section, measured on 2,000 held-out XL-Sum articles.
 
 ## Kaggle notebook: fine-tuned mT5 on XL-Sum
 
@@ -91,9 +90,10 @@ What it does:
 
 - Downloads [XL-Sum](https://huggingface.co/datasets/csebuetnlp/xlsum) Arabic v2.0 (`cc-by-nc-sa-4.0`), the BBC Arabic news summarization corpus from Hasan et al. (ACL 2021), and checks the archive against a pinned SHA-256 so every run uses the same bytes.
 - Fine-tunes `google/mt5-base` on the 37,519-article training split: 3 epochs, Adafactor at a learning rate of 1e-3, 512-token inputs, 128-token summaries, an effective batch of 16, about six hours on one T4.
-- Chooses the beam-search settings on the validation split, never on the test split, then scores on 2,000 test articles.
+- Chooses the beam-search settings on the validation split, never on the test split, then scores on 2,000 held-out test articles.
+- Scores every system with the same Arabic-safe scorer (`rouge_score`, whitespace tokens after punctuation removal, no English stemmer) against baselines that never look at the reference: the first two sentences, the first sentence and the headline.
 
-ROUGE F1 on 2,000 XL-Sum Arabic test articles, one scorer for every system (`rouge_score`, whitespace tokens after punctuation removal, no English stemmer):
+ROUGE F1 on 2,000 XL-Sum Arabic test articles:
 
 | System | ROUGE-1 | ROUGE-2 | ROUGE-L |
 | --- | --- | --- | --- |
@@ -118,27 +118,9 @@ On the competition's own 154-row validation set the picture reverses:
 
 Those references average about 88 words, while the XL-Sum summaries the model was trained on average about 24, so the model writes a short news summary against a long reference and loses on overlap however good the summary is. This is a limitation of the model's training target on that set, not a hidden result: the set is kept here so the two measurements can be compared.
 
-### Second version: what changed and why
-
-The earlier version of this notebook lost to a trivial baseline. The reason was not that mT5 is bad at Arabic; it was four things in the notebook itself, and each one is fixed in this version:
-
-- **It never fine-tuned anything.** It loaded the base Arabic checkpoint `eslamxm/mt5-base-arabic` and asked it to summarize, so the model in that comparison was not a summarizer at all. What replaced it: `google/mt5-base` fine-tuned for three epochs on 37,519 XL-Sum Arabic article and summary pairs.
-- **It scored a small slice of one set.** Forty rows of the 154-row competition set, picked at even intervals, and its own closing note admitted that was "not enough to publish a benchmark number". What replaced it: 2,000 held-out XL-Sum test articles, the same rows for every system compared.
-- **The baseline was allowed to peek at the answer.** It cut the first sentences to the same length as the reference summary (`len(reference) * 1.2` words), so the "lazy" baseline knew how long the summary should be before it started. What replaced it: fixed rules that never look at the reference, namely the first two sentences, the first sentence and the headline.
-- **It scored Arabic with an English scorer.** It used `rouge==1.0.1`, whose tokenization and stemming are built for English. What replaced it: `rouge_score` with whitespace tokens after punctuation removal and no stemmer, one scorer for the model and every baseline.
-
-The effect is the difference between the two headline numbers: ROUGE-1 0.1033 for a base checkpoint on 154 rows, against 0.2683 for the fine-tuned model on 2,000 held-out articles.
+The run is logged to Weights & Biases: [project](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5) and [run](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5/runs/td10966v). It records the training configuration, the training loss at every logged step, and the fifteen ROUGE scores behind the table above, five systems by three metrics, over 6 hours 31 minutes on 2 x Tesla T4.
 
 What the notebook does not claim: ROUGE measures word overlap with one reference, not factual correctness. The model does occasionally invent a detail (a name, a number) that the article does not contain, so its summaries need checking before use.
-
-## Experiment tracking
-
-The fine-tuning run is logged to Weights & Biases, where every number in the table above can be inspected:
-
-- Project: [arabic-summarization-mt5](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5)
-- Run: [mt5-base-xlsum-arabic](https://forge.coreweave.com/wandb/four4/arabic-summarization-mt5/runs/td10966v)
-
-The run records the training configuration (model, dataset, three epochs, learning rate 1e-3 with Adafactor, batch 8 with 2 accumulation steps, 512-token inputs and 128-token summaries), the training loss at every logged step, and the fifteen ROUGE scores behind the comparison, five systems by three metrics. It ran 6 hours 31 minutes on 2 x Tesla T4.
 
 ## What is in the repository
 
