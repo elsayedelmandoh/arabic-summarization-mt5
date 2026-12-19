@@ -1,6 +1,6 @@
 # Arabic Abstractive Summarization with mT5
 
-Summarize an Arabic paragraph from the command line using the same fine-tuned mT5-base checkpoint as the competition notebook.
+Summarize an Arabic paragraph from the command line, and see what fine-tuning mT5-base on XL-Sum Arabic buys over the trivial baselines it has to beat: measured ROUGE on 2,000 held-out articles in the [Kaggle notebook](#kaggle-notebook-fine-tuned-mt5-on-xl-sum).
 
 ## Table of Contents
 
@@ -10,6 +10,7 @@ Summarize an Arabic paragraph from the command line using the same fine-tuned mT
 - [Setup](#setup)
 - [Demo](#demo)
 - [Results](#results)
+- [Kaggle notebook: fine-tuned mT5 on XL-Sum](#kaggle-notebook-fine-tuned-mt5-on-xl-sum)
 - [What is in the repository](#what-is-in-the-repository)
 - [Licence](#licence)
 - [Contributing](#contributing)
@@ -24,6 +25,7 @@ This project was developed for the [Artificial Intelligence Competition (AIC)](h
 - Summarize Arabic text directly or read a UTF-8 text file.
 - Run on an x86-64 CPU with a pinned [`eslamxm/mt5-base-arabic` checkpoint](https://huggingface.co/eslamxm/mt5-base-arabic) and dynamically quantized linear layers. No GPU or API key is required.
 - Regenerate the validation predictions, ROUGE report, and results chart with the evaluation script.
+- Fine-tune mT5-base on XL-Sum Arabic on a free Kaggle GPU and reproduce the ROUGE comparison in the [Kaggle notebook](#kaggle-notebook-fine-tuned-mt5-on-xl-sum).
 
 ## How it works
 
@@ -78,6 +80,45 @@ python src/evaluate.py --predictions docs/results/validation-predictions.jsonl
 
 See the [raw metrics](docs/results/rouge.json), [predictions](docs/results/validation-predictions.jsonl), and [evaluation notes](docs/evaluation.md). Add `--checkpoint progress.jsonl` to resume a CPU run if it is interrupted.
 
+These numbers are the CPU command-line path on the competition set. The fine-tuned model, its training run and the comparison against the baselines are in the next section.
+
+## Kaggle notebook: fine-tuned mT5 on XL-Sum
+
+[Arabic Summarization mT5 on Kaggle](https://www.kaggle.com/code/elsayedelmandoh/arabic-summarization-mt5) runs end to end on a free Kaggle T4 and reproduces every number below.
+
+What it does:
+
+- Downloads [XL-Sum](https://huggingface.co/datasets/csebuetnlp/xlsum) Arabic v2.0 (`cc-by-nc-sa-4.0`), the BBC Arabic news summarization corpus from Hasan et al. (ACL 2021), and checks the archive against a pinned SHA-256 so every run uses the same bytes.
+- Fine-tunes `google/mt5-base` on the 37,519-article training split: 3 epochs, Adafactor at a learning rate of 1e-3, 512-token inputs, 128-token summaries, an effective batch of 16, about six hours on one T4.
+- Chooses the beam-search settings on the validation split, never on the test split, then scores on 2,000 test articles.
+
+ROUGE F1 on 2,000 XL-Sum Arabic test articles, one scorer for every system (`rouge_score`, whitespace tokens after punctuation removal, no English stemmer):
+
+| System | ROUGE-1 | ROUGE-2 | ROUGE-L |
+| --- | --- | --- | --- |
+| Fine-tuned mT5-base | **0.2683** | **0.1172** | **0.2323** |
+| Untuned mT5-base | 0.0322 | 0.0062 | 0.0301 |
+| First two sentences | 0.1536 | 0.0382 | 0.1138 |
+| First sentence | 0.1508 | 0.0386 | 0.1199 |
+| Headline | 0.2950 | 0.1336 | 0.2627 |
+
+![ROUGE F1 for the fine-tuned model and the four comparison systems on 2,000 XL-Sum Arabic test articles](docs/images/rouge-xlsum-arabic-test.png)
+
+The fine-tuned model beats both sentence-copying baselines by about 75% on ROUGE-1, and beats the untuned checkpoint roughly eight times over: fine-tuning, not the base model, is what makes this work.
+
+Copying the article headline scores higher than the model, and that row stays in on purpose. A BBC Arabic headline is itself a one-line summary of the same article, and the reference summaries restate its wording, so the title is a strong lexical baseline on this data. It is not a summarizer: it cannot say anything the headline did not already say, and it has nothing to output on text that arrives without one. The fine-tuned model is the only system here that reads the article and writes a sentence of its own, which is why it wins wherever a title does not exist to copy.
+
+On the competition's own 154-row validation set the picture reverses:
+
+| System | ROUGE-1 | ROUGE-2 | ROUGE-L |
+| --- | --- | --- | --- |
+| Fine-tuned mT5-base | 0.1405 | 0.0401 | 0.0994 |
+| First two sentences | 0.2573 | 0.1127 | 0.2004 |
+
+Those references average about 88 words, while the XL-Sum summaries the model was trained on average about 24, so the model writes a short news summary against a long reference and loses on overlap however good the summary is. This is a limitation of the model's training target on that set, not a hidden result: the set is kept here so the two measurements can be compared.
+
+What the notebook does not claim: ROUGE measures word overlap with one reference, not factual correctness. The model does occasionally invent a detail (a name, a number) that the article does not contain, so its summaries need checking before use.
+
 ## What is in the repository
 
 | Path | What it is |
@@ -112,6 +153,9 @@ This repository is MIT licensed; see [LICENSE](LICENSE).
 - The validation set, the invitation letter and the submission archive came from the
   competition, not from this project. The MIT licence above covers the code, the docs and
   the charts written here, not those files.
+- XL-Sum Arabic is `cc-by-nc-sa-4.0`. The Kaggle notebook downloads it from the dataset's
+  own repository at run time and does not redistribute it; the numbers in
+  [Kaggle notebook](#kaggle-notebook-fine-tuned-mt5-on-xl-sum) are measured on that dataset.
 
 ## Contributing
 
