@@ -1,0 +1,56 @@
+{
+  "dataset": "csebuetnlp/xlsum arabic v2.0 (cc-by-nc-sa-4.0)",
+  "dataset_sha256": "371a07df0f89d83c2ca330f56ba33cc4cd39c1b532d6886910c97dfbacfdf2b7",
+  "model": "google/mt5-base",
+  "train_rows": 37519,
+  "eval_rows": 2000,
+  "eval_split": "test",
+  "decoding": {
+    "num_beams": 4,
+    "length_penalty": 1.0,
+    "max_new_tokens": 100,
+    "no_repeat_ngram_size": 3
+  },
+  "decoding_chosen_on": "400 validation articles",
+  "rouge": {
+    "fine-tuned mT5-base": {
+      "rouge1": 0.2683,
+      "rouge2": 0.1172,
+      "rougeL": 0.2323
+    },
+    "untuned mT5-base": {
+      "rouge1": 0.0322,
+      "rouge2": 0.0062,
+      "rougeL": 0.0301
+    },
+    "first two sentences": {
+      "rouge1": 0.1536,
+      "rouge2": 0.0382,
+      "rougeL": 0.1138
+    },
+    "first sentence": {
+      "rouge1": 0.1508,
+      "rouge2": 0.0386,
+      "rougeL": 0.1199
+    },
+    "headline": {
+      "rouge1": 0.295,
+      "rouge2": 0.1336,
+      "rougeL": 0.2627
+    }
+  },
+  "training_minutes": 359.3,
+  "final_train_loss": 10.359,
+  "competition_set": {
+    "fine-tuned mT5-base": {
+      "rouge1": 0.1405,
+      "rouge2": 0.0401,
+      "rougeL": 0.0994
+    },
+    "first two sentences": {
+      "rouge1": 0.2573,
+      "rouge2": 0.1127,
+      "rougeL": 0.2004
+    }
+  }
+}
