@@ -7,3 +7,5 @@
 The checked-in full-validation run includes original row numbers, predictions, raw metrics, and the validation CSV checksum. The figure is generated from the same raw metrics. The recorded results used Python 3.10, the CPU PyTorch wheel, and its x86 quantization backend. Processing the full validation set on a CPU can take much longer than the example sample.
 
 To checkpoint a run, add `--checkpoint progress.jsonl`. Optionally add `--max-new-rows 10` to stop after ten additional predictions and rerun the same command to continue. This writes the result artifacts only when all selected rows have been processed.
+
+The Kaggle notebook in this repository measures something else: `google/mt5-base` fine-tuned on XL-Sum Arabic and scored with `rouge_score` on 2,000 held-out articles. Different data, different model and a different scorer, so its numbers and the ones above are not comparable with each other.
