@@ -117,9 +117,9 @@ On the competition's own 154-row validation set the picture reverses:
 
 Those references average about 88 words, while the XL-Sum summaries the model was trained on average about 24, so the model writes a short news summary against a long reference and loses on overlap however good the summary is. This is a limitation of the model's training target on that set, not a hidden result: the set is kept here so the two measurements can be compared.
 
-### What the first version got wrong, and what replaced it
+### Second version: what changed and why
 
-The first version of this notebook lost to a trivial baseline. The reason was not that mT5 is bad at Arabic; it was four things in the notebook itself, and each one is fixed above:
+The earlier version of this notebook lost to a trivial baseline. The reason was not that mT5 is bad at Arabic; it was four things in the notebook itself, and each one is fixed in this version:
 
 - **It never fine-tuned anything.** It loaded the base Arabic checkpoint `eslamxm/mt5-base-arabic` and asked it to summarize, so the model in that comparison was not a summarizer at all. What replaced it: `google/mt5-base` fine-tuned for three epochs on 37,519 XL-Sum Arabic article and summary pairs.
 - **It scored a small slice of one set.** Forty rows of the 154-row competition set, picked at even intervals, and its own closing note admitted that was "not enough to publish a benchmark number". What replaced it: 2,000 held-out XL-Sum test articles, the same rows for every system compared.
